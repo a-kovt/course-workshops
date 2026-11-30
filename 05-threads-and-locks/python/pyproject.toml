@@ -1,0 +1,51 @@
+[project]
+name = "threads-and-locks"
+version = "1.0.0"
+description = "A thread pool and the dining philosophers"
+requires-python = ">=3.15"
+dependencies = []
+
+[project.scripts]
+pool-demo = "threads_and_locks.apps.pool_demo:main"
+dining-philosophers = "threads_and_locks.apps.dining_philosophers:main"
+
+[dependency-groups]
+dev = [{ include-group = "lint" }, { include-group = "test" }]
+lint = ["ruff>=0.17.6", "ty>=0.0.111"]
+test = ["pytest>=9.2.0"]
+
+[build-system]
+requires = ["uv_build>=0.9,<1"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py315"
+
+[tool.ruff.format]
+line-ending = "lf"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "D",
+    "COM812",
+    "ISC001",
+    "CPY001",
+    "T201",
+    "TC",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "INP001"]
+"src/threads_and_locks/philosophers/strategies.py" = ["S311"]
+"src/threads_and_locks/philosophers/table.py" = ["S311"]
+
+[tool.ty.environment]
+python-version = "3.15"
+
+[tool.ty.terminal]
+error-on-warning = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
