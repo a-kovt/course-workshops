@@ -1,5 +1,20 @@
 {
-  "madrid": { "path": "spain/comunidad-de-madrid/madrid", "role": "training" },
-  "barcelona": { "path": "spain/catalonia/barcelona", "role": "training" },
-  "amsterdam": { "path": "the-netherlands/north-holland/amsterdam", "role": "new" }
+  "madrid": {
+    "path": "spain/comunidad-de-madrid/madrid",
+    "role": "training",
+    "snapshot": "2026-09-17",
+    "sha256": "df7566e731727cd07925e8ad70e17e1f53ec5ac354e9e1ac2ada44c871aa4082"
+  },
+  "barcelona": {
+    "path": "spain/catalonia/barcelona",
+    "role": "training",
+    "snapshot": "2026-09-17",
+    "sha256": "226f5e6af36cc82286765cda452cbe9abd6fbd70415aaf2b23a07805f6fbf23e"
+  },
+  "amsterdam": {
+    "path": "the-netherlands/north-holland/amsterdam",
+    "role": "new",
+    "snapshot": "2026-09-16",
+    "sha256": "6ea5cc10880db73c1a4988561a204766c8471a643d797ab041e183e5de053b11"
+  }
 }

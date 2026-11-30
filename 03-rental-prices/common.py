@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 from collections.abc import Iterator
@@ -23,6 +24,7 @@ DISTRICT_METRICS = f"{CATALOG}.{SCHEMA}.gold_district_metrics"
 PREDICTIONS = f"{CATALOG}.{SCHEMA}.gold_price_predictions"
 MODEL_METRICS = f"{CATALOG}.{SCHEMA}.gold_model_metrics"
 RUN_LOG = f"{CATALOG}.{SCHEMA}.run_log"
+QUALITY_CHECKS = f"{CATALOG}.{SCHEMA}.quality_checks"
 
 # Columns that are derived from the price or reveal whether a price exists
 LEAKAGE = [
@@ -44,6 +46,23 @@ def create_storage(spark: SparkSession) -> None:
 # Maps a city folder to its path on Inside Airbnb and its role, training or new
 def load_cities() -> dict[str, dict[str, str]]:
     return json.loads(CITIES_FILE.read_text(encoding="utf-8"))
+
+
+def listings_url(city_path: str, snapshot: str) -> str:
+    return f"https://data.insideairbnb.com/{city_path}/{snapshot}/data/listings.csv.gz"
+
+
+# A blocked or moved download often returns an HTML page instead of the archive
+def check_download(path: Path, sha256: str | None = None) -> None:
+    with path.open("rb") as file:
+        if file.read(2) != b"\x1f\x8b":
+            msg = f"{path} is not a gzip file"
+            raise ValueError(msg)
+        file.seek(0)
+        digest = hashlib.file_digest(file, "sha256").hexdigest()
+    if sha256 and digest != sha256:
+        msg = f"{path} has sha256 {digest}, expected {sha256}"
+        raise ValueError(msg)
 
 
 # The page links the latest snapshot of a city as .../<path>/<YYYY-MM-DD>/data/listings.csv.gz
@@ -102,20 +121,53 @@ def split_valid(df: DataFrame, rules: dict[str, str]) -> tuple[DataFrame, DataFr
 
 
 class RunLog:
-    def __init__(self, spark: SparkSession, city: str, snapshot: date | None = None) -> None:
+    def __init__(
+        self, spark: SparkSession, city: str, snapshot: date | None = None, run_id: str = "manual"
+    ) -> None:
         self.spark = spark
         self.city = city
         self.snapshot = snapshot
+        self.run_id = run_id
 
     def write(
         self, stage: str, status: str, rows_in: int = 0, rows_out: int = 0, note: str = ""
     ) -> None:
-        row = (datetime.now(UTC), self.city, self.snapshot, stage, status, rows_in, rows_out, note)
-        schema = (
-            "logged_at timestamp, city string, snapshot_date date, stage string, status string, "
-            "rows_in long, rows_out long, note string"
+        row = (
+            datetime.now(UTC),
+            self.run_id,
+            self.city,
+            self.snapshot,
+            stage,
+            status,
+            rows_in,
+            rows_out,
+            note,
         )
-        self.spark.createDataFrame([row], schema).write.mode("append").saveAsTable(RUN_LOG)
+        schema = (
+            "logged_at timestamp, run_id string, city string, snapshot_date date, stage string, "
+            "status string, rows_in long, rows_out long, note string"
+        )
+        self._append([row], schema, RUN_LOG)
+
+    def write_checks(self, results: dict[str, tuple[bool, str]]) -> None:
+        now = datetime.now(UTC)
+        rows = [
+            (now, self.run_id, self.city, self.snapshot, name, passed, detail)
+            for name, (passed, detail) in results.items()
+        ]
+        schema = (
+            "checked_at timestamp, run_id string, city string, snapshot_date date, "
+            "check string, passed boolean, detail string"
+        )
+        self._append(rows, schema, QUALITY_CHECKS)
+
+    def _append(self, rows: list[tuple], schema: str, table: str) -> None:
+        (
+            self.spark.createDataFrame(rows, schema)
+            .write.mode("append")
+            .option("mergeSchema", "true")
+            .saveAsTable(table)
+        )
 
     @contextmanager
     def stage(self, name: str) -> Iterator[None]:

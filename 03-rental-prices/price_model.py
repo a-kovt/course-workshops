@@ -48,6 +48,28 @@ def categories_of(rows: pd.DataFrame, min_count: int = 30) -> dict[str, list[str
     }
 
 
+def input_profile(rows: pd.DataFrame) -> dict[str, dict]:
+    numeric = rows[NUMERIC].quantile([0.01, 0.99])
+    return {
+        "ranges": {column: tuple(numeric[column]) for column in NUMERIC},
+        "seen": {column: sorted(rows[column].dropna().unique()) for column in CATEGORICAL},
+    }
+
+
+# Share of values the model has not seen in training: numbers outside the 1st-99th percentile of
+# the training rows, categories that never occurred there
+def input_shift(rows: pd.DataFrame, profile: dict[str, dict]) -> pd.Series:
+    shift = {
+        column: rows[column].dropna().between(low, high).eq(False).mean()
+        for column, (low, high) in profile["ranges"].items()
+    }
+    shift |= {
+        column: (~rows[column].dropna().isin(values)).mean()
+        for column, values in profile["seen"].items()
+    }
+    return pd.Series(shift, name="unseen_share").fillna(0.0).sort_values(ascending=False)
+
+
 def features(rows: pd.DataFrame, categories: dict[str, list[str]]) -> pd.DataFrame:
     x = rows[[*NUMERIC, *FLAGS, *CATEGORICAL]].copy()
     x[FLAGS] = x[FLAGS].astype("float")
