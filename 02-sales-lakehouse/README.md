@@ -35,6 +35,7 @@ databricks bundle run sales_lakehouse
 | `03_gold`      | Aggregates for the dashboard, join pitfalls                    |
 | `04_execution` | Plans, shuffles, partitions, join strategies, skew, salting    |
 | `05_delta`     | Files in a volume, transactions, history, time travel, `MERGE` |
+| `06_access`    | Unity Catalog grants, curated views, a column mask             |
 
 Tables are created in `workspace.sales`.
 
