@@ -1,0 +1,445 @@
+{
+  "datasets": [
+    {
+      "name": "ds_occupancy",
+      "displayName": "Ships per hour",
+      "queryLines": [
+        "SELECT hour, port, vessels\n",
+        "FROM workspace.ports.gold_port_occupancy\n",
+        "WHERE zone = 'anchorage'\n",
+        "ORDER BY hour\n"
+      ]
+    },
+    {
+      "name": "ds_waits",
+      "displayName": "Anchorage waits",
+      "queryLines": [
+        "SELECT port, vessel_id, wait_start, date_trunc('DAY', wait_start) AS day, wait_hours\n",
+        "FROM workspace.ports.gold_anchorage_waits\n",
+        "WHERE wait_hours >= 1\n",
+        "ORDER BY wait_start\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "congestion",
+      "displayName": "Congestion",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "header",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Port congestion\n",
+                "Ships waiting at the anchorage per hour and how long they waited for a berth. Built by streaming queries over event time.\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 9,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_port",
+            "queries": [
+              {
+                "name": "ds_occupancy_port",
+                "query": {
+                  "datasetName": "ds_occupancy",
+                  "fields": [
+                    {
+                      "name": "port",
+                      "expression": "`port`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "ds_waits_port",
+                "query": {
+                  "datasetName": "ds_waits",
+                  "fields": [
+                    {
+                      "name": "port",
+                      "expression": "`port`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "port",
+                    "displayName": "Port",
+                    "queryName": "ds_occupancy_port"
+                  },
+                  {
+                    "fieldName": "port",
+                    "displayName": "Port",
+                    "queryName": "ds_waits_port"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Port"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_waits",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_waits",
+                  "fields": [
+                    {
+                      "name": "count(vessel_id)",
+                      "expression": "COUNT(`vessel_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count(vessel_id)",
+                  "displayName": "Anchorage waits"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Anchorage waits"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_avg_wait",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_waits",
+                  "fields": [
+                    {
+                      "name": "avg(wait_hours)",
+                      "expression": "AVG(`wait_hours`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(wait_hours)",
+                  "displayName": "Average wait, hours",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average wait, hours"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_max_wait",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_waits",
+                  "fields": [
+                    {
+                      "name": "max(wait_hours)",
+                      "expression": "MAX(`wait_hours`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(wait_hours)",
+                  "displayName": "Longest wait, hours",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Longest wait, hours"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 2,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "anchorage",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_occupancy",
+                  "fields": [
+                    {
+                      "name": "hour",
+                      "expression": "`hour`"
+                    },
+                    {
+                      "name": "vessels",
+                      "expression": "`vessels`"
+                    },
+                    {
+                      "name": "port",
+                      "expression": "`port`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "hour",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "hour"
+                },
+                "y": {
+                  "fieldName": "vessels",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "ships"
+                },
+                "color": {
+                  "fieldName": "port",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "port"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Ships at the anchorage"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 12,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "daily_wait",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_waits",
+                  "fields": [
+                    {
+                      "name": "day",
+                      "expression": "`day`"
+                    },
+                    {
+                      "name": "avg(wait_hours)",
+                      "expression": "AVG(`wait_hours`)"
+                    },
+                    {
+                      "name": "port",
+                      "expression": "`port`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "day",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "day"
+                },
+                "y": {
+                  "fieldName": "avg(wait_hours)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "hours"
+                },
+                "color": {
+                  "fieldName": "port",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "port"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average wait by day of arrival, hours"
+              },
+              "mark": {
+                "layout": "group"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 8,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "waits_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_waits",
+                  "fields": [
+                    {
+                      "name": "port",
+                      "expression": "`port`"
+                    },
+                    {
+                      "name": "vessel_id",
+                      "expression": "`vessel_id`"
+                    },
+                    {
+                      "name": "wait_start",
+                      "expression": "`wait_start`"
+                    },
+                    {
+                      "name": "wait_hours",
+                      "expression": "`wait_hours`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "port",
+                    "displayName": "Port"
+                  },
+                  {
+                    "fieldName": "vessel_id",
+                    "displayName": "Ship"
+                  },
+                  {
+                    "fieldName": "wait_start",
+                    "displayName": "Arrived"
+                  },
+                  {
+                    "fieldName": "wait_hours",
+                    "displayName": "Hours"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Waits"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 11,
+            "width": 4,
+            "height": 6
+          }
+        }
+      ]
+    }
+  ]
+}
