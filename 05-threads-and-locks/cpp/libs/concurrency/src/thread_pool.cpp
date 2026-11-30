@@ -28,7 +28,9 @@ ThreadPool::ThreadPool(PoolOptions options, PoolObserver* observer)
 ThreadPool::~ThreadPool() { shutdown(); }
 
 void ThreadPool::enqueue(Task task) {
-    if (stopping_.load()) {
+    std::scoped_lock lock{submit_mutex_};
+
+    if (stopping_) {
         throw std::logic_error{"the pool is shutting down"};
     }
 
@@ -37,13 +39,18 @@ void ThreadPool::enqueue(Task task) {
 }
 
 void ThreadPool::shutdown() {
-    if (stopping_.exchange(true)) {
-        return;
-    }
+    {
+        std::scoped_lock lock{submit_mutex_};
 
-    // One pill per worker, queued after the tasks, so every task still runs
-    for (std::size_t i = 0; i < workers_.size(); ++i) {
-        queue_.push(std::nullopt);
+        if (stopping_) {
+            return;
+        }
+        stopping_ = true;
+
+        // One pill per worker, queued after the tasks, so every task still runs
+        for (std::size_t i = 0; i < workers_.size(); ++i) {
+            queue_.push(std::nullopt);
+        }
     }
 
     workers_.clear();

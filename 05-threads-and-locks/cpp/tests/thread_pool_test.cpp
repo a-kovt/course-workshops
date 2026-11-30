@@ -6,6 +6,7 @@
 #include <chrono>
 #include <latch>
 #include <stdexcept>
+#include <thread>
 #include <vector>
 
 using workshop::concurrency::ThreadPool;
@@ -65,4 +66,27 @@ TEST_CASE("shutdown runs the queued tasks first") {
     CHECK(done == 50);
     CHECK(pool.stats().completed == 50);
     CHECK_THROWS_AS(pool.submit([] {}), std::logic_error);
+}
+
+TEST_CASE("a task submitted while the pool shuts down either runs or is refused") {
+    for (int round = 0; round < 200; ++round) {
+        ThreadPool pool{{.workers = 2, .queue_capacity = 4}};
+        std::vector<std::future<int>> accepted;
+
+        std::jthread producer{[&] {
+            for (int i = 0; i < 100; ++i) {
+                try {
+                    accepted.push_back(pool.submit([i] { return i; }));
+                } catch (const std::logic_error&) {
+                    return;
+                }
+            }
+        }};
+        pool.shutdown();
+        producer.join();
+
+        for (auto& result : accepted) {
+            REQUIRE(result.wait_for(1s) == std::future_status::ready);
+        }
+    }
 }

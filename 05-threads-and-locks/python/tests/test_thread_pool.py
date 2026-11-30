@@ -56,3 +56,24 @@ def test_shutdown_runs_the_queued_tasks_first() -> None:
     assert pool.stats().completed == 50
     with pytest.raises(RuntimeError, match="shutting down"):
         pool.submit(lambda: None)
+
+
+def test_a_task_submitted_during_shutdown_either_runs_or_is_refused() -> None:
+    for _ in range(200):
+        pool = ThreadPool(workers=2, queue_capacity=4)
+        accepted = []
+
+        def produce(pool: ThreadPool = pool, accepted: list = accepted) -> None:
+            for i in range(100):
+                try:
+                    accepted.append(pool.submit(lambda i=i: i))
+                except RuntimeError:
+                    return
+
+        producer = threading.Thread(target=produce)
+        producer.start()
+        pool.shutdown()
+        producer.join()
+
+        for result in accepted:
+            assert result.result(timeout=1) is not None

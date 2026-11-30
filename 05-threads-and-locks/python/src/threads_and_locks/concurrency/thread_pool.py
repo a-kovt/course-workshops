@@ -49,6 +49,8 @@ class ThreadPool:
         self._queue: BoundedQueue[_Job | None] = BoundedQueue(queue_capacity)
         self._observer = observer or _Silent()
         self._lock = threading.Lock()
+        # Held while checking the stop flag and queueing, so no task can land behind the pills
+        self._submit_lock = threading.Lock()
         self._submitted = 0
         self._completed = 0
         self._stopping = False
@@ -70,24 +72,27 @@ class ThreadPool:
             except Exception as error:  # noqa: BLE001 - the error belongs to the caller
                 future.set_exception(error)
 
-        with self._lock:
+        with self._submit_lock:
             if self._stopping:
                 msg = "the pool is shutting down"
                 raise RuntimeError(msg)
-            self._submitted += 1
 
-        self._queue.put(job)
+            with self._lock:
+                self._submitted += 1
+            self._queue.put(job)
+
         return future
 
     # Runs the tasks already queued, then stops every worker and waits for it
     def shutdown(self) -> None:
-        with self._lock:
+        with self._submit_lock:
             if self._stopping:
                 return
             self._stopping = True
 
-        for _ in self._threads:
-            self._queue.put(None)
+            for _ in self._threads:
+                self._queue.put(None)
+
         for thread in self._threads:
             thread.join()
 

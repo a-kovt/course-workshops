@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <functional>
 #include <future>
+#include <mutex>
 #include <optional>
 #include <thread>
 #include <type_traits>
@@ -73,7 +74,10 @@ private:
     std::vector<std::jthread> workers_;
     std::atomic<std::size_t> submitted_{0};
     std::atomic<std::size_t> completed_{0};
-    std::atomic<bool> stopping_{false};
+
+    // Held while checking the stop flag and queueing, so no task can land behind the pills
+    std::mutex submit_mutex_;
+    bool stopping_ = false;
 };
 
 } // namespace workshop::concurrency
