@@ -15,7 +15,7 @@ jobs:
         working-directory: 02-sales-lakehouse
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.0
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
