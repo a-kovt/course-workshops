@@ -1,6 +1,9 @@
+import json
+import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime
+from pathlib import Path
 
 from pyspark.sql import Column, DataFrame, SparkSession
 from pyspark.sql import functions as F
@@ -8,7 +11,8 @@ from pyspark.sql import functions as F
 CATALOG = "workspace"
 SCHEMA = "rentals"
 RAW = f"/Volumes/{CATALOG}/{SCHEMA}/raw"
-MODELS = f"/Volumes/{CATALOG}/{SCHEMA}/models"
+LISTINGS_PAGE = "https://insideairbnb.com/get-the-data/"
+CITIES_FILE = Path(__file__).with_name("cities.json")
 
 BRONZE = f"{CATALOG}.{SCHEMA}.bronze_listings"
 SILVER = f"{CATALOG}.{SCHEMA}.silver_listings"
@@ -35,7 +39,25 @@ LEAKAGE = [
 def create_storage(spark: SparkSession) -> None:
     spark.sql(f"CREATE SCHEMA IF NOT EXISTS {CATALOG}.{SCHEMA}")
     spark.sql(f"CREATE VOLUME IF NOT EXISTS {CATALOG}.{SCHEMA}.raw")
-    spark.sql(f"CREATE VOLUME IF NOT EXISTS {CATALOG}.{SCHEMA}.models")
+
+
+# Maps a city folder to its path on Inside Airbnb and its role, training or new
+def load_cities() -> dict[str, dict[str, str]]:
+    return json.loads(CITIES_FILE.read_text(encoding="utf-8"))
+
+
+# The page links the latest snapshot of a city as .../<path>/<YYYY-MM-DD>/data/listings.csv.gz
+def latest_listings_url(page: str, city_path: str) -> str:
+    pattern = (
+        r"https://data\.insideairbnb\.com/"
+        + re.escape(city_path)
+        + r"/(\d{4}-\d{2}-\d{2})/data/listings\.csv\.gz"
+    )
+    links = {match.group(1): match.group(0) for match in re.finditer(pattern, page)}
+    if not links:
+        msg = f"no listings.csv.gz link for {city_path!r} on {LISTINGS_PAGE}"
+        raise LookupError(msg)
+    return links[max(links)]
 
 
 def raw_path(city: str) -> str:

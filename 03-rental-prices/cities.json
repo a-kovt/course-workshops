@@ -1,0 +1,5 @@
+{
+  "madrid": { "path": "spain/comunidad-de-madrid/madrid", "role": "training" },
+  "barcelona": { "path": "spain/catalonia/barcelona", "role": "training" },
+  "amsterdam": { "path": "the-netherlands/north-holland/amsterdam", "role": "new" }
+}

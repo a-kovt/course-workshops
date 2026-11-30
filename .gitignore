@@ -16,3 +16,7 @@ dist/
 
 # Databricks
 .databricks/
+
+# MLflow runs written by local tests
+mlruns/
+mlflow.db

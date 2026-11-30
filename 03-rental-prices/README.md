@@ -2,7 +2,7 @@
 
 A Databricks job that turns raw [Inside Airbnb](https://insideairbnb.com/get-the-data/) files of
 any city into Bronze, Silver and Gold tables, a price model trained on two cities and tested on a
-third, and a dashboard.
+third and tracked in MLflow, and a dashboard.
 
 ## Stack
 
@@ -10,14 +10,14 @@ third, and a dashboard.
 | -------- | ------------------------------------------------------------------------- |
 | Platform | Databricks Free Edition, serverless compute, Unity Catalog                |
 | Data     | Inside Airbnb `listings.csv.gz` (CC BY 4.0), volumes, Delta Lake          |
-| Code     | PySpark, Spark SQL, scikit-learn, Jupyter notebooks                       |
+| Code     | PySpark, Spark SQL, scikit-learn, MLflow, Jupyter notebooks               |
 | Tooling  | Lakeflow Jobs, AI/BI dashboards, Declarative Automation Bundles, uv, Ruff |
 
 ## Quick start
 
 1. Create a [Databricks Free Edition](https://www.databricks.com/learn/free-edition) workspace.
 2. **Workspace → Create → Git folder** with this repository.
-3. Run `00_download` for `madrid`, `barcelona` and `amsterdam`.
+3. Run `00_download`. It downloads the latest snapshot of every city in `cities.json`.
 4. Run `01_bronze` to `04_checks` for each city, then `05_price_model`.
 5. **Dashboards → Create → Import dashboard from file** with `rentals.lvdash.json`.
 
@@ -33,18 +33,19 @@ databricks bundle run price_model
 
 | Notebook         | Topic                                                |
 | ---------------- | ---------------------------------------------------- |
-| `00_download`    | Raw files in a volume                                |
+| `00_download`    | The latest snapshots as raw files in a volume        |
 | `01_bronze`      | Loading a CSV file as text                           |
 | `02_silver`      | Types, rules, quarantine, duplicates, outliers       |
 | `03_gold`        | Model features, market metrics, table comments       |
 | `04_checks`      | Checks that stop the job, run log                    |
-| `05_price_model` | Baseline in Spark, gradient boosting, an unseen city |
+| `05_price_model` | Baseline in Spark, gradient boosting, an unseen city, MLflow runs and the model registry |
 
 Tables are created in `workspace.rentals`, raw files in `/Volumes/workspace/rentals/raw`.
 
 ## Tests
 
-The helpers in `common.py` are tested on a local Spark, which needs Java 17 or 21.
+The helpers in `common.py` are tested on a local Spark, which needs Java 17 or 21, and the model
+in `price_model.py` with a local MLflow.
 
 ```sh
 uv run pytest
