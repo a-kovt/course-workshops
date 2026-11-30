@@ -1,0 +1,601 @@
+{
+  "datasets": [
+    {
+      "name": "ds_quarterly",
+      "displayName": "Brand revenue by quarter",
+      "queryLines": [
+        "SELECT manufacturer, brand, period, revenue, share\n",
+        "FROM workspace.sales.gold_brand_quarterly\n",
+        "ORDER BY period\n"
+      ]
+    },
+    {
+      "name": "ds_brands",
+      "displayName": "Brand totals",
+      "queryLines": [
+        "WITH totals AS (\n",
+        "  SELECT manufacturer, brand, sum(revenue) AS revenue\n",
+        "  FROM workspace.sales.gold_brand_quarterly\n",
+        "  GROUP BY manufacturer, brand\n",
+        ")\n",
+        "SELECT t.manufacturer, t.brand, t.revenue,\n",
+        "       t.revenue / sum(t.revenue) OVER (PARTITION BY t.manufacturer) AS share,\n",
+        "       m.margin_all_offers, m.margin_bought, m.margin_ratio\n",
+        "FROM totals t JOIN workspace.sales.gold_brand_margin m ON t.brand = m.brand\n",
+        "ORDER BY t.revenue DESC\n"
+      ]
+    },
+    {
+      "name": "ds_prices",
+      "displayName": "Price deviation by brand",
+      "queryLines": [
+        "SELECT manufacturer, brand, count(*) AS parts,\n",
+        "       avg(deviation) AS avg_deviation, max(deviation) AS max_deviation,\n",
+        "       sum(CAST(over_15_percent AS INT)) AS parts_over_15_percent\n",
+        "FROM workspace.sales.gold_part_price\n",
+        "GROUP BY manufacturer, brand\n",
+        "ORDER BY max_deviation DESC\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "brands",
+      "displayName": "Brands",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "header",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Brand performance\n",
+                "Net revenue (after discount, before tax), share of each brand within its manufacturer, margin and price realisation. Source: Gold tables of the sales lakehouse.\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 9,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_manufacturer",
+            "queries": [
+              {
+                "name": "ds_quarterly_manufacturer",
+                "query": {
+                  "datasetName": "ds_quarterly",
+                  "fields": [
+                    {
+                      "name": "manufacturer",
+                      "expression": "`manufacturer`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "ds_brands_manufacturer",
+                "query": {
+                  "datasetName": "ds_brands",
+                  "fields": [
+                    {
+                      "name": "manufacturer",
+                      "expression": "`manufacturer`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "ds_prices_manufacturer",
+                "query": {
+                  "datasetName": "ds_prices",
+                  "fields": [
+                    {
+                      "name": "manufacturer",
+                      "expression": "`manufacturer`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "manufacturer",
+                    "displayName": "Manufacturer",
+                    "queryName": "ds_quarterly_manufacturer"
+                  },
+                  {
+                    "fieldName": "manufacturer",
+                    "displayName": "Manufacturer",
+                    "queryName": "ds_brands_manufacturer"
+                  },
+                  {
+                    "fieldName": "manufacturer",
+                    "displayName": "Manufacturer",
+                    "queryName": "ds_prices_manufacturer"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Manufacturer"
+              },
+              "selection": {
+                "defaultSelection": {
+                  "values": {
+                    "dataType": "STRING",
+                    "values": [
+                      {
+                        "value": "Manufacturer#1"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_revenue",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_brands",
+                  "fields": [
+                    {
+                      "name": "sum(revenue)",
+                      "expression": "SUM(`revenue`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(revenue)",
+                  "displayName": "Revenue",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Revenue"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_brands",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_brands",
+                  "fields": [
+                    {
+                      "name": "count(brand)",
+                      "expression": "COUNT(`brand`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count(brand)",
+                  "displayName": "Brands"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Brands"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_margin",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_brands",
+                  "fields": [
+                    {
+                      "name": "avg(margin_ratio)",
+                      "expression": "AVG(`margin_ratio`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(margin_ratio)",
+                  "displayName": "Average margin",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average margin"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_drift",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_prices",
+                  "fields": [
+                    {
+                      "name": "sum(parts_over_15_percent)",
+                      "expression": "SUM(`parts_over_15_percent`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(parts_over_15_percent)",
+                  "displayName": "Parts priced >15% off list"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Parts priced >15% off list"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "share_over_time",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_quarterly",
+                  "fields": [
+                    {
+                      "name": "period",
+                      "expression": "`period`"
+                    },
+                    {
+                      "name": "share",
+                      "expression": "`share`"
+                    },
+                    {
+                      "name": "brand",
+                      "expression": "`brand`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "period",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "quarter"
+                },
+                "y": {
+                  "fieldName": "share",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "share"
+                },
+                "color": {
+                  "fieldName": "brand",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "brand"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Share within manufacturer"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 8,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "revenue_by_brand",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_brands",
+                  "fields": [
+                    {
+                      "name": "brand",
+                      "expression": "`brand`"
+                    },
+                    {
+                      "name": "revenue",
+                      "expression": "`revenue`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "brand",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "brand"
+                },
+                "y": {
+                  "fieldName": "revenue",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "revenue"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Revenue by brand"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 5,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "brand_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_brands",
+                  "fields": [
+                    {
+                      "name": "manufacturer",
+                      "expression": "`manufacturer`"
+                    },
+                    {
+                      "name": "brand",
+                      "expression": "`brand`"
+                    },
+                    {
+                      "name": "revenue",
+                      "expression": "`revenue`"
+                    },
+                    {
+                      "name": "share",
+                      "expression": "`share`"
+                    },
+                    {
+                      "name": "margin_all_offers",
+                      "expression": "`margin_all_offers`"
+                    },
+                    {
+                      "name": "margin_bought",
+                      "expression": "`margin_bought`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "manufacturer",
+                    "displayName": "Manufacturer"
+                  },
+                  {
+                    "fieldName": "brand",
+                    "displayName": "Brand"
+                  },
+                  {
+                    "fieldName": "revenue",
+                    "displayName": "Revenue"
+                  },
+                  {
+                    "fieldName": "share",
+                    "displayName": "Share"
+                  },
+                  {
+                    "fieldName": "margin_all_offers",
+                    "displayName": "Margin, all offers"
+                  },
+                  {
+                    "fieldName": "margin_bought",
+                    "displayName": "Margin, bought"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Brands"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 7,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "price_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_prices",
+                  "fields": [
+                    {
+                      "name": "brand",
+                      "expression": "`brand`"
+                    },
+                    {
+                      "name": "parts",
+                      "expression": "`parts`"
+                    },
+                    {
+                      "name": "avg_deviation",
+                      "expression": "`avg_deviation`"
+                    },
+                    {
+                      "name": "max_deviation",
+                      "expression": "`max_deviation`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "brand",
+                    "displayName": "Brand"
+                  },
+                  {
+                    "fieldName": "parts",
+                    "displayName": "Parts"
+                  },
+                  {
+                    "fieldName": "avg_deviation",
+                    "displayName": "Avg deviation"
+                  },
+                  {
+                    "fieldName": "max_deviation",
+                    "displayName": "Max deviation"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Actual price against list price"
+              }
+            }
+          },
+          "position": {
+            "x": 7,
+            "y": 11,
+            "width": 5,
+            "height": 7
+          }
+        }
+      ]
+    }
+  ]
+}

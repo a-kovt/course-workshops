@@ -1,0 +1,22 @@
+name: 02-sales-lakehouse
+
+on:
+  push:
+    branches: [main]
+    paths: ["02-sales-lakehouse/**", ".github/workflows/02-sales-lakehouse.yml"]
+  pull_request:
+    paths: ["02-sales-lakehouse/**", ".github/workflows/02-sales-lakehouse.yml"]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 02-sales-lakehouse
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: uv sync --locked
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: for f in *.lvdash.json; do python3 -m json.tool "$f" > /dev/null; done
