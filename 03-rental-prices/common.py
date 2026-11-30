@@ -2,7 +2,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime
 
-from pyspark.sql import DataFrame, SparkSession
+from pyspark.sql import Column, DataFrame, SparkSession
 from pyspark.sql import functions as F
 
 CATALOG = "workspace"
@@ -103,3 +103,12 @@ class RunLog:
         except Exception as error:
             self.write(name, "failed", note=f"{type(error).__name__}: {error}"[:1000])
             raise
+
+
+# Great-circle distance between two points given in degrees
+def distance_km(lat: Column, lon: Column, lat0: Column, lon0: Column) -> Column:
+    a = (
+        F.sin(F.radians(lat - lat0) / 2) ** 2
+        + F.cos(F.radians(lat)) * F.cos(F.radians(lat0)) * F.sin(F.radians(lon - lon0) / 2) ** 2
+    )
+    return 2 * 6371.0 * F.asin(F.sqrt(F.least(F.lit(1.0), a)))

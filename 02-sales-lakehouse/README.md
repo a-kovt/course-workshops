@@ -38,6 +38,14 @@ databricks bundle run sales_lakehouse
 
 Tables are created in `workspace.sales`.
 
+## Tests
+
+The helpers in `common.py` are tested on a local Spark, which needs Java 17 or 21.
+
+```sh
+uv run pytest
+```
+
 ## How it works
 
 ```mermaid

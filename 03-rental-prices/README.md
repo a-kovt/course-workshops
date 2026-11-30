@@ -42,6 +42,14 @@ databricks bundle run price_model
 
 Tables are created in `workspace.rentals`, raw files in `/Volumes/workspace/rentals/raw`.
 
+## Tests
+
+The helpers in `common.py` are tested on a local Spark, which needs Java 17 or 21.
+
+```sh
+uv run pytest
+```
+
 ## How it works
 
 ```mermaid

@@ -1,7 +1,8 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from pyspark.sql import SparkSession
+from pyspark.sql import Column, DataFrame, SparkSession
+from pyspark.sql import functions as F
 from pyspark.sql.streaming import StreamingQuery
 
 CATALOG = "workspace"
@@ -61,3 +62,31 @@ def run_to_end(query: StreamingQuery) -> list[dict]:
     rows = sum(p["numInputRows"] for p in progress)
     print(f"{query.name}: {len(progress)} micro-batches, {rows:,} input rows")
     return progress
+
+
+# Great-circle distance between two points given in degrees
+def distance_km(lat: Column, lon: Column, lat0: Column, lon0: Column) -> Column:
+    a = (
+        F.sin(F.radians(lat - lat0) / 2) ** 2
+        + F.cos(F.radians(lat)) * F.cos(F.radians(lat0)) * F.sin(F.radians(lon - lon0) / 2) ** 2
+    )
+    return 2 * 6371.0 * F.asin(F.sqrt(F.least(F.lit(1.0), a)))
+
+
+# Pairs every position with every port and keeps the ones at a berth or at an anchorage
+def locate(positions: DataFrame, ports: DataFrame) -> DataFrame:
+    lat, lon = F.col("latitude"), F.col("longitude")
+    stopped = F.col("speed_knots") < 1
+    to_berth = distance_km(lat, lon, F.col("berth_lat"), F.col("berth_lon"))
+    to_anchorage = distance_km(lat, lon, F.col("anchorage_lat"), F.col("anchorage_lon"))
+
+    zone = F.when(stopped & (to_berth < BERTH_RADIUS_KM), "berth").when(
+        stopped & (to_anchorage < ANCHORAGE_RADIUS_KM), "anchorage"
+    )
+
+    return (
+        positions.crossJoin(ports)
+        .withColumn("zone", zone)
+        .filter(F.col("zone").isNotNull())
+        .select("port", "zone", "vessel_id", "event_time", "latitude", "longitude", "speed_knots")
+    )

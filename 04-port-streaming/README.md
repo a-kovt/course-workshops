@@ -40,6 +40,14 @@ databricks bundle run port_streaming --params hours=24
 
 Tables are created in `workspace.ports`, files in `/Volumes/workspace/ports/landing`.
 
+## Tests
+
+The helpers in `common.py` are tested on a local Spark, which needs Java 17 or 21.
+
+```sh
+uv run pytest
+```
+
 ## How it works
 
 ```mermaid

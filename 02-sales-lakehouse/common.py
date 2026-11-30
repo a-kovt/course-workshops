@@ -10,7 +10,10 @@ CATALOG = "workspace"
 SCHEMA = "sales"
 TABLES = ["region", "nation", "supplier", "customer", "part", "partsupp", "orders", "lineitem"]
 QUARANTINE = f"{CATALOG}.{SCHEMA}.quarantine"
-NET_REVENUE = F.col("l_extendedprice") * (1 - F.col("l_discount"))
+
+
+def net_revenue() -> Column:
+    return F.col("l_extendedprice") * (1 - F.col("l_discount"))
 
 
 def source(table: str) -> str:
