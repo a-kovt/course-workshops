@@ -4,6 +4,22 @@ updates:
     directory: /01-race-conditions/backend
     schedule:
       interval: weekly
+  - package-ecosystem: uv
+    directory: /02-sales-lakehouse
+    schedule:
+      interval: weekly
+  - package-ecosystem: uv
+    directory: /03-rental-prices
+    schedule:
+      interval: weekly
+  - package-ecosystem: uv
+    directory: /04-port-streaming
+    schedule:
+      interval: weekly
+  - package-ecosystem: uv
+    directory: /05-threads-and-locks/python
+    schedule:
+      interval: weekly
   - package-ecosystem: npm
     directory: /01-race-conditions/frontend
     schedule:
