@@ -7,7 +7,7 @@
 
 namespace workshop::observability {
 
-// One line per event on stderr: time, level, component, thread and message.
+// Writes one line per event to stderr with the time, level, component, thread and message.
 // Lines from different threads never interleave.
 class Logger {
 public:

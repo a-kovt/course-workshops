@@ -45,7 +45,7 @@ def main() -> None:
 
     with ThreadPool(args.workers, args.queue, metrics) as pool:
         step = LIMIT // args.chunks
-        # submit blocks while the queue is full: the producer runs at the speed of the workers
+        # submit blocks while the queue is full, so the producer runs at the speed of the workers
         results = [
             pool.submit(lambda start=start: count_primes(start, min(start + step, LIMIT)))
             for start in range(0, LIMIT, step)

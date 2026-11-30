@@ -57,5 +57,5 @@ flowchart LR
     O --> D
 ```
 
-To start over, or after changing the logic of a stream, drop the schema `workspace.ports`: the
-checkpoints live in its volume.
+To start over, or after changing the logic of a stream, drop the schema `workspace.ports`. This
+also removes the checkpoints in its volume.

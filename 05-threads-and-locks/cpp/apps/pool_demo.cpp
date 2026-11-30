@@ -81,7 +81,7 @@ int main(int argc, char* argv[]) {
             const auto from = chunk * step;
             const auto to = chunk + 1 == chunks ? limit : from + step;
 
-            // Blocks while the queue is full: the producer runs at the speed of the workers
+            // Blocks while the queue is full, so the producer runs at the speed of the workers
             results.push_back(pool.submit([from, to] { return count_primes(from, to); }));
         }
         log.info("all chunks submitted, {} still queued", pool.stats().queued);

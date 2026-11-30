@@ -21,7 +21,7 @@ public:
     void push(T item) {
         std::unique_lock lock{mutex_};
 
-        // The predicate is checked in a loop: a waiting thread may wake up without a notify,
+        // The predicate is checked in a loop, because a thread may wake up without a notify
         // or another thread may take the free slot first
         not_full_.wait(lock, [this] { return items_.size() < capacity_; });
 

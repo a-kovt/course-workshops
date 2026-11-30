@@ -29,7 +29,7 @@ std::int64_t total(const Report& report) {
     return std::reduce(report.meals.begin(), report.meals.end(), std::int64_t{0});
 }
 
-// The worst-fed philosopher's share of the best-fed one's meals: 1 is perfectly fair
+// The worst-fed philosopher's share of the best-fed one's meals, where 1 is perfectly fair
 double fairness(const Report& report) {
     const auto [fewest, most] = std::ranges::minmax(report.meals);
     return most == 0 ? 0.0 : static_cast<double>(fewest) / static_cast<double>(most);

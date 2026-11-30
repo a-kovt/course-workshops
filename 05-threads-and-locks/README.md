@@ -56,7 +56,8 @@ The logic reports through observer interfaces, so it knows nothing about logs or
 producer slows down to the speed of the workers. `shutdown` puts one poison pill per worker behind
 the queued tasks, so every task still runs before the workers stop.
 
-**Dining philosophers.** Five philosophers, five forks, each needs both neighbouring forks to eat.
+**Dining philosophers.** Five philosophers share five forks, and each needs both neighbouring forks
+to eat.
 
 | Strategy  | Idea                                            | Result                                |
 | --------- | ----------------------------------------------- | ------------------------------------- |

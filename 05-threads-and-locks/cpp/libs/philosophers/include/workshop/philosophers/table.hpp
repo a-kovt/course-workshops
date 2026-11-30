@@ -45,7 +45,7 @@ public:
     virtual void on_deadlock(const Snapshot& /*snapshot*/, const std::vector<int>& /*cycle*/) {}
 };
 
-// Philosophers in a wait-for cycle: each one is hungry and waits for a fork held by the next.
+// Philosophers in a wait-for cycle, each hungry and waiting for a fork held by the next.
 // Empty if there is no cycle.
 [[nodiscard]] std::vector<int> find_wait_cycle(const Snapshot& snapshot);
 

@@ -2,7 +2,7 @@ import logging
 import sys
 
 
-# One line per event on stderr: time, level, component, thread and message
+# Writes one line per event to stderr with the time, level, component, thread and message
 def configure_logging(level: int = logging.INFO) -> None:
     logging.basicConfig(
         level=level,

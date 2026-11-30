@@ -2,7 +2,7 @@ import threading
 from collections import deque
 
 
-# A FIFO queue with a fixed capacity: put blocks while it is full, get blocks while it is empty
+# A FIFO queue with a fixed capacity. put blocks while it is full, get blocks while it is empty.
 class BoundedQueue[T]:
     def __init__(self, capacity: int) -> None:
         if capacity < 1:
@@ -17,7 +17,7 @@ class BoundedQueue[T]:
 
     def put(self, item: T) -> None:
         with self._not_full:
-            # A loop, not an if: the thread may wake up without a notify, or another
+            # A loop, not an if, because the thread may wake up without a notify or another
             # producer may take the free slot between the notify and this check
             while len(self._items) >= self._capacity:
                 self._not_full.wait()

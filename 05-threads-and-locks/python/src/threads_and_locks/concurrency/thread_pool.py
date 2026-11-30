@@ -45,7 +45,7 @@ class ThreadPool:
             msg = "a pool needs at least one worker"
             raise ValueError(msg)
 
-        # None is the poison pill: a worker that takes it stops
+        # None is the poison pill that stops one worker
         self._queue: BoundedQueue[_Job | None] = BoundedQueue(queue_capacity)
         self._observer = observer or _Silent()
         self._lock = threading.Lock()

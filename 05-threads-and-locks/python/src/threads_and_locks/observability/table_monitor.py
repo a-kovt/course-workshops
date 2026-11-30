@@ -41,7 +41,7 @@ def print_report(report: Report) -> None:
         print(f"{seat:>11} {meals:>6} {wait * 1000:>11.0f}ms")
 
 
-# The worst-fed philosopher's share of the best-fed one's meals: 1 is perfectly fair
+# The worst-fed philosopher's share of the best-fed one's meals, where 1 is perfectly fair
 def fairness(report: Report) -> float:
     most = max(report.meals)
     return min(report.meals) / most if most else 0.0

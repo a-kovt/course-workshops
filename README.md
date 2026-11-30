@@ -10,7 +10,7 @@ README.
 | [Race Conditions](01-race-conditions/README.md)     | Web Interactions                   | Race conditions on a shared resource: locks, atomic updates, queues |
 | [Sales Lakehouse](02-sales-lakehouse/README.md)     | Distributed and Parallel Computing | Lakehouse layers, Spark execution, Delta Lake                       |
 | [Rental Prices](03-rental-prices/README.md)         | Distributed and Parallel Computing | A data pipeline job, a price model, dashboards                      |
-| [Port Streaming](04-port-streaming/README.md)       | Distributed and Parallel Computing | Streaming: Auto Loader, watermarks, event-time windows              |
+| [Port Streaming](04-port-streaming/README.md)       | Distributed and Parallel Computing | Auto Loader, watermarks, event-time windows                         |
 | [Threads and Locks](05-threads-and-locks/README.md) | Distributed and Parallel Computing | A thread pool, the dining philosophers, C++26 and Python            |
 
 ## Repository layout

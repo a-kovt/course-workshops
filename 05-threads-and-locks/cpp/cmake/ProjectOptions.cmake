@@ -1,4 +1,4 @@
-# Settings shared by every target: language standard, warnings, threads and sanitizers
+# Language standard, warnings, threads and sanitizers shared by every target
 
 find_package(Threads REQUIRED)
 

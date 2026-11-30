@@ -25,7 +25,7 @@ private:
 
 void print_report(const philosophers::Report& report);
 
-// One row per strategy: total meals, fairness, longest wait and deadlock
+// One row per strategy with total meals, fairness, longest wait and deadlock
 void print_comparison(std::span<const philosophers::Report> reports);
 
 } // namespace workshop::observability

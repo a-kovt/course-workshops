@@ -32,7 +32,6 @@ public:
     virtual void put_down(const Seat& seat);
 };
 
-// naive, ordered, waiter, backoff
 [[nodiscard]] std::span<const std::string_view> strategy_names();
 
 [[nodiscard]] std::unique_ptr<Strategy> make_strategy(std::string_view name, int seats);
