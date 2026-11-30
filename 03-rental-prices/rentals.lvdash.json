@@ -1,0 +1,839 @@
+{
+  "datasets": [
+    {
+      "name": "ds_listings",
+      "displayName": "Listings, latest snapshot",
+      "queryLines": [
+        "SELECT initcap(f.city) AS city, f.room_type, f.price, f.accommodates,\n",
+        "       CAST(f.long_stay AS INT) AS long_stay,\n",
+        "       CASE WHEN f.distance_to_centre_km < 1 THEN '0-1 km'\n",
+        "            WHEN f.distance_to_centre_km < 2 THEN '1-2 km'\n",
+        "            WHEN f.distance_to_centre_km < 4 THEN '2-4 km'\n",
+        "            WHEN f.distance_to_centre_km < 8 THEN '4-8 km'\n",
+        "            ELSE '8+ km' END AS distance_band\n",
+        "FROM workspace.rentals.gold_listing_features f\n",
+        "WHERE f.is_trainable AND f.snapshot_date = (SELECT max(snapshot_date) FROM workspace.rentals.gold_listing_features x WHERE x.city = f.city)\n"
+      ]
+    },
+    {
+      "name": "ds_rooms",
+      "displayName": "Median price by room type",
+      "queryLines": [
+        "SELECT initcap(m.city) AS city, m.room_type, m.listings, m.median_price\n",
+        "FROM workspace.rentals.gold_city_metrics m\n",
+        "WHERE m.room_type <> 'All' AND m.snapshot_date = (SELECT max(snapshot_date) FROM workspace.rentals.gold_city_metrics x WHERE x.city = m.city)\n",
+        "ORDER BY m.listings DESC\n"
+      ]
+    },
+    {
+      "name": "ds_distance",
+      "displayName": "Median price by distance to the centre",
+      "queryLines": [
+        "SELECT initcap(f.city) AS city,\n",
+        "       CASE WHEN f.distance_to_centre_km < 1 THEN '0-1 km'\n",
+        "            WHEN f.distance_to_centre_km < 2 THEN '1-2 km'\n",
+        "            WHEN f.distance_to_centre_km < 4 THEN '2-4 km'\n",
+        "            WHEN f.distance_to_centre_km < 8 THEN '4-8 km'\n",
+        "            ELSE '8+ km' END AS distance_band,\n",
+        "       median(f.price) AS median_price\n",
+        "FROM workspace.rentals.gold_listing_features f\n",
+        "WHERE f.is_trainable AND f.room_type = 'Entire home/apt'\n",
+        "  AND f.snapshot_date = (SELECT max(snapshot_date) FROM workspace.rentals.gold_listing_features x WHERE x.city = f.city)\n",
+        "GROUP BY 1, 2\n",
+        "ORDER BY 2\n"
+      ]
+    },
+    {
+      "name": "ds_districts",
+      "displayName": "Districts",
+      "queryLines": [
+        "SELECT initcap(d.city) AS city, d.district, d.listings, d.median_price,\n",
+        "       d.avg_distance_to_centre_km\n",
+        "FROM workspace.rentals.gold_district_metrics d\n",
+        "WHERE d.listings >= 30 AND d.snapshot_date = (SELECT max(snapshot_date) FROM workspace.rentals.gold_district_metrics x WHERE x.city = d.city)\n",
+        "ORDER BY d.median_price DESC\n"
+      ]
+    },
+    {
+      "name": "ds_model",
+      "displayName": "Model error",
+      "queryLines": [
+        "SELECT initcap(city) AS city, model, role, mae, bias, listings\n",
+        "FROM workspace.rentals.gold_model_metrics\n",
+        "ORDER BY role DESC, city, model\n"
+      ]
+    },
+    {
+      "name": "ds_predictions",
+      "displayName": "Predicted against actual price",
+      "queryLines": [
+        "SELECT initcap(p.city) AS city, p.model, f.price AS actual_price, p.predicted_price\n",
+        "FROM workspace.rentals.gold_price_predictions p\n",
+        "JOIN workspace.rentals.gold_listing_features f\n",
+        "  ON p.city = f.city AND p.snapshot_date = f.snapshot_date AND p.listing_id = f.listing_id\n",
+        "WHERE f.is_trainable AND f.is_test AND f.price <= 1000\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "market",
+      "displayName": "Market",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "header",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Rental market\n",
+                "Latest Inside Airbnb snapshot of every city, listings with a usable price only.\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 9,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_city",
+            "queries": [
+              {
+                "name": "ds_listings_city",
+                "query": {
+                  "datasetName": "ds_listings",
+                  "fields": [
+                    {
+                      "name": "city",
+                      "expression": "`city`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "ds_rooms_city",
+                "query": {
+                  "datasetName": "ds_rooms",
+                  "fields": [
+                    {
+                      "name": "city",
+                      "expression": "`city`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "ds_distance_city",
+                "query": {
+                  "datasetName": "ds_distance",
+                  "fields": [
+                    {
+                      "name": "city",
+                      "expression": "`city`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "ds_districts_city",
+                "query": {
+                  "datasetName": "ds_districts",
+                  "fields": [
+                    {
+                      "name": "city",
+                      "expression": "`city`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "city",
+                    "displayName": "City",
+                    "queryName": "ds_listings_city"
+                  },
+                  {
+                    "fieldName": "city",
+                    "displayName": "City",
+                    "queryName": "ds_rooms_city"
+                  },
+                  {
+                    "fieldName": "city",
+                    "displayName": "City",
+                    "queryName": "ds_distance_city"
+                  },
+                  {
+                    "fieldName": "city",
+                    "displayName": "City",
+                    "queryName": "ds_districts_city"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "City"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_listings",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_listings",
+                  "fields": [
+                    {
+                      "name": "count(price)",
+                      "expression": "COUNT(`price`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count(price)",
+                  "displayName": "Listings with a price"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Listings with a price"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_price",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_listings",
+                  "fields": [
+                    {
+                      "name": "avg(price)",
+                      "expression": "AVG(`price`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(price)",
+                  "displayName": "Average nightly price",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "EUR",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average nightly price"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_long_stay",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_listings",
+                  "fields": [
+                    {
+                      "name": "avg(long_stay)",
+                      "expression": "AVG(`long_stay`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(long_stay)",
+                  "displayName": "Long-stay listings",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Long-stay listings"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 2,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "rooms",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_rooms",
+                  "fields": [
+                    {
+                      "name": "room_type",
+                      "expression": "`room_type`"
+                    },
+                    {
+                      "name": "median_price",
+                      "expression": "`median_price`"
+                    },
+                    {
+                      "name": "city",
+                      "expression": "`city`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "room_type",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "room type"
+                },
+                "y": {
+                  "fieldName": "median_price",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "EUR"
+                },
+                "color": {
+                  "fieldName": "city",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "city"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Median price by room type, EUR"
+              },
+              "mark": {
+                "layout": "group"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "distance",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_distance",
+                  "fields": [
+                    {
+                      "name": "distance_band",
+                      "expression": "`distance_band`"
+                    },
+                    {
+                      "name": "median_price",
+                      "expression": "`median_price`"
+                    },
+                    {
+                      "name": "city",
+                      "expression": "`city`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "distance_band",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "distance"
+                },
+                "y": {
+                  "fieldName": "median_price",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "EUR"
+                },
+                "color": {
+                  "fieldName": "city",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "city"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Entire homes: median price by distance to the centre, EUR"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "districts",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_districts",
+                  "fields": [
+                    {
+                      "name": "city",
+                      "expression": "`city`"
+                    },
+                    {
+                      "name": "district",
+                      "expression": "`district`"
+                    },
+                    {
+                      "name": "listings",
+                      "expression": "`listings`"
+                    },
+                    {
+                      "name": "median_price",
+                      "expression": "`median_price`"
+                    },
+                    {
+                      "name": "avg_distance_to_centre_km",
+                      "expression": "`avg_distance_to_centre_km`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "city",
+                    "displayName": "City"
+                  },
+                  {
+                    "fieldName": "district",
+                    "displayName": "District"
+                  },
+                  {
+                    "fieldName": "listings",
+                    "displayName": "Listings"
+                  },
+                  {
+                    "fieldName": "median_price",
+                    "displayName": "Median price"
+                  },
+                  {
+                    "fieldName": "avg_distance_to_centre_km",
+                    "displayName": "Distance, km"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Districts with at least 30 listings"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 12,
+            "height": 7
+          }
+        }
+      ]
+    },
+    {
+      "name": "model",
+      "displayName": "Model",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "model_header",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Price model\n",
+                "Trained on the training cities only. Mean absolute error on hold-out listings, EUR.\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 9,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_model",
+            "queries": [
+              {
+                "name": "ds_predictions_model",
+                "query": {
+                  "datasetName": "ds_predictions",
+                  "fields": [
+                    {
+                      "name": "model",
+                      "expression": "`model`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "model",
+                    "displayName": "Model",
+                    "queryName": "ds_predictions_model"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Model"
+              },
+              "selection": {
+                "defaultSelection": {
+                  "values": {
+                    "dataType": "STRING",
+                    "values": [
+                      {
+                        "value": "v1"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "mae",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_model",
+                  "fields": [
+                    {
+                      "name": "city",
+                      "expression": "`city`"
+                    },
+                    {
+                      "name": "mae",
+                      "expression": "`mae`"
+                    },
+                    {
+                      "name": "model",
+                      "expression": "`model`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "city",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "city"
+                },
+                "y": {
+                  "fieldName": "mae",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "EUR"
+                },
+                "color": {
+                  "fieldName": "model",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "model"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "MAE by city and model, EUR"
+              },
+              "mark": {
+                "layout": "group"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "scatter",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_predictions",
+                  "fields": [
+                    {
+                      "name": "actual_price",
+                      "expression": "`actual_price`"
+                    },
+                    {
+                      "name": "predicted_price",
+                      "expression": "`predicted_price`"
+                    },
+                    {
+                      "name": "city",
+                      "expression": "`city`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "scatter",
+              "encodings": {
+                "x": {
+                  "fieldName": "actual_price",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "actual"
+                },
+                "y": {
+                  "fieldName": "predicted_price",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "predicted"
+                },
+                "color": {
+                  "fieldName": "city",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "city"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Predicted against actual price, EUR"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "model_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_model",
+                  "fields": [
+                    {
+                      "name": "city",
+                      "expression": "`city`"
+                    },
+                    {
+                      "name": "role",
+                      "expression": "`role`"
+                    },
+                    {
+                      "name": "model",
+                      "expression": "`model`"
+                    },
+                    {
+                      "name": "mae",
+                      "expression": "`mae`"
+                    },
+                    {
+                      "name": "bias",
+                      "expression": "`bias`"
+                    },
+                    {
+                      "name": "listings",
+                      "expression": "`listings`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "city",
+                    "displayName": "City"
+                  },
+                  {
+                    "fieldName": "role",
+                    "displayName": "Role"
+                  },
+                  {
+                    "fieldName": "model",
+                    "displayName": "Model"
+                  },
+                  {
+                    "fieldName": "mae",
+                    "displayName": "MAE"
+                  },
+                  {
+                    "fieldName": "bias",
+                    "displayName": "Bias"
+                  },
+                  {
+                    "fieldName": "listings",
+                    "displayName": "Listings"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Error by city and model"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 12,
+            "height": 6
+          }
+        }
+      ]
+    }
+  ]
+}

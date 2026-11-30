@@ -1,0 +1,105 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import UTC, date, datetime
+
+from pyspark.sql import DataFrame, SparkSession
+from pyspark.sql import functions as F
+
+CATALOG = "workspace"
+SCHEMA = "rentals"
+RAW = f"/Volumes/{CATALOG}/{SCHEMA}/raw"
+MODELS = f"/Volumes/{CATALOG}/{SCHEMA}/models"
+
+BRONZE = f"{CATALOG}.{SCHEMA}.bronze_listings"
+SILVER = f"{CATALOG}.{SCHEMA}.silver_listings"
+QUARANTINE = f"{CATALOG}.{SCHEMA}.quarantine_listings"
+FEATURES = f"{CATALOG}.{SCHEMA}.gold_listing_features"
+CITY_METRICS = f"{CATALOG}.{SCHEMA}.gold_city_metrics"
+DISTRICT_METRICS = f"{CATALOG}.{SCHEMA}.gold_district_metrics"
+PREDICTIONS = f"{CATALOG}.{SCHEMA}.gold_price_predictions"
+MODEL_METRICS = f"{CATALOG}.{SCHEMA}.gold_model_metrics"
+RUN_LOG = f"{CATALOG}.{SCHEMA}.run_log"
+
+# Columns that are derived from the price or reveal whether a price exists
+LEAKAGE = [
+    "estimated_revenue_l365d",
+    "estimated_occupancy_l365d",
+    "price_quote_price_per_night",
+    "price_quote_total_price",
+    "availability_30",
+    "availability_60",
+    "availability_90",
+]
+
+
+def create_storage(spark: SparkSession) -> None:
+    spark.sql(f"CREATE SCHEMA IF NOT EXISTS {CATALOG}.{SCHEMA}")
+    spark.sql(f"CREATE VOLUME IF NOT EXISTS {CATALOG}.{SCHEMA}.raw")
+    spark.sql(f"CREATE VOLUME IF NOT EXISTS {CATALOG}.{SCHEMA}.models")
+
+
+def raw_path(city: str) -> str:
+    return f"{RAW}/{city}/listings.csv.gz"
+
+
+def for_snapshot(df: DataFrame, city: str, snapshot: date) -> DataFrame:
+    return df.filter((F.col("city") == city) & (F.col("snapshot_date") == F.lit(snapshot)))
+
+
+def latest_snapshot(spark: SparkSession, table: str, city: str) -> date:
+    snapshot = (
+        spark.table(table).filter(F.col("city") == city).agg(F.max("snapshot_date")).first()[0]
+    )
+    if snapshot is None:
+        msg = f"{table} has no rows for {city}"
+        raise LookupError(msg)
+    return snapshot
+
+
+def replace_snapshot(df: DataFrame, table: str, city: str, snapshot: date) -> None:
+    # Re-running a city replaces only its snapshot and never touches other cities
+    writer = df.write.format("delta").option("mergeSchema", "true")
+    spark = df.sparkSession
+    if spark.catalog.tableExists(table):
+        condition = f"city = '{city}' AND snapshot_date = DATE'{snapshot.isoformat()}'"
+        writer = writer.mode("overwrite").option("replaceWhere", condition)
+    else:
+        writer = writer.mode("overwrite")
+    writer.saveAsTable(table)
+
+
+def split_valid(df: DataFrame, rules: dict[str, str]) -> tuple[DataFrame, DataFrame]:
+    # A rule that evaluates to NULL counts as failed, otherwise the row would land in neither table
+    checks = {name: F.coalesce(F.expr(rule), F.lit(False)) for name, rule in rules.items()}
+    failed = F.concat_ws(",", *[F.when(~check, F.lit(name)) for name, check in checks.items()])
+    tagged = df.withColumn("failed_rules", failed)
+    return (
+        tagged.filter(F.col("failed_rules") == "").drop("failed_rules"),
+        tagged.filter(F.col("failed_rules") != ""),
+    )
+
+
+class RunLog:
+    def __init__(self, spark: SparkSession, city: str, snapshot: date | None = None) -> None:
+        self.spark = spark
+        self.city = city
+        self.snapshot = snapshot
+
+    def write(
+        self, stage: str, status: str, rows_in: int = 0, rows_out: int = 0, note: str = ""
+    ) -> None:
+        row = (datetime.now(UTC), self.city, self.snapshot, stage, status, rows_in, rows_out, note)
+        schema = (
+            "logged_at timestamp, city string, snapshot_date date, stage string, status string, "
+            "rows_in long, rows_out long, note string"
+        )
+        self.spark.createDataFrame([row], schema).write.mode("append").saveAsTable(RUN_LOG)
+
+    @contextmanager
+    def stage(self, name: str) -> Iterator[None]:
+        # A crash is written to the log first, so a failed run leaves a record of what broke
+        try:
+            yield
+        except Exception as error:
+            self.write(name, "failed", note=f"{type(error).__name__}: {error}"[:1000])
+            raise

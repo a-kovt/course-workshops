@@ -1,0 +1,22 @@
+name: 03-rental-prices
+
+on:
+  push:
+    branches: [main]
+    paths: ["03-rental-prices/**", ".github/workflows/03-rental-prices.yml"]
+  pull_request:
+    paths: ["03-rental-prices/**", ".github/workflows/03-rental-prices.yml"]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 03-rental-prices
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: uv sync --locked
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: for f in *.lvdash.json; do python3 -m json.tool "$f" > /dev/null; done

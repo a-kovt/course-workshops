@@ -1,0 +1,42 @@
+[project]
+name = "rental-prices"
+version = "1.0.0"
+description = "Rental prices on Databricks: a parameterised pipeline over raw files, a price model and a dashboard"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = ["ruff>=0.17.6"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+builtins = ["spark", "dbutils", "display"]
+
+[tool.ruff.format]
+line-ending = "lf"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "D",
+    "COM812",
+    "ISC001",
+    "CPY001",
+    "INP001",
+    "T201",
+    "S101",
+    "S608",
+    "FBT003",
+    "PLR2004",
+    "N812",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["common"]
+
+[tool.ruff.lint.per-file-ignores]
+"00_download.ipynb" = ["S310"]

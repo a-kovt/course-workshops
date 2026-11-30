@@ -1,0 +1,52 @@
+# Rental Prices
+
+A Databricks job that turns raw [Inside Airbnb](https://insideairbnb.com/get-the-data/) files of
+any city into Bronze, Silver and Gold tables, a price model trained on two cities and tested on a
+third, and a dashboard.
+
+## Stack
+
+| Layer    | Technology                                                                |
+| -------- | ------------------------------------------------------------------------- |
+| Platform | Databricks Free Edition, serverless compute, Unity Catalog                |
+| Data     | Inside Airbnb `listings.csv.gz` (CC BY 4.0), volumes, Delta Lake          |
+| Code     | PySpark, Spark SQL, scikit-learn, Jupyter notebooks                       |
+| Tooling  | Lakeflow Jobs, AI/BI dashboards, Declarative Automation Bundles, uv, Ruff |
+
+## Quick start
+
+1. Create a [Databricks Free Edition](https://www.databricks.com/learn/free-edition) workspace.
+2. **Workspace → Create → Git folder** with this repository.
+3. Run `00_download` for `madrid`, `barcelona` and `amsterdam`.
+4. Run `01_bronze` to `04_checks` for each city, then `05_price_model`.
+5. **Dashboards → Create → Import dashboard from file** with `rentals.lvdash.json`.
+
+Or deploy the jobs and the dashboard with the Databricks CLI.
+
+```sh
+databricks bundle deploy
+databricks bundle run rental_pipeline --params city=madrid
+databricks bundle run price_model
+```
+
+## Notebooks
+
+| Notebook         | Topic                                                |
+| ---------------- | ---------------------------------------------------- |
+| `00_download`    | Raw files in a volume                                |
+| `01_bronze`      | Loading a CSV file as text                           |
+| `02_silver`      | Types, rules, quarantine, duplicates, outliers       |
+| `03_gold`        | Model features, market metrics, table comments       |
+| `04_checks`      | Checks that stop the job, run log                    |
+| `05_price_model` | Baseline in Spark, gradient boosting, an unseen city |
+
+Tables are created in `workspace.rentals`, raw files in `/Volumes/workspace/rentals/raw`.
+
+## How it works
+
+```mermaid
+flowchart LR
+    F[(raw files)] --> B[Bronze] --> S[Silver] --> G[Gold] --> C{checks}
+    G --> M[price model]
+    G & M --> D[Dashboard]
+```
