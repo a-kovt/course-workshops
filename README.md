@@ -5,13 +5,14 @@ README.
 
 ## Workshops
 
-| Workshop                                            | Course                             | Topic                                                               |
-| --------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------- |
-| [Race Conditions](01-race-conditions/README.md)     | Web Interactions                   | Race conditions on a shared resource: locks, atomic updates, queues |
-| [Sales Lakehouse](02-sales-lakehouse/README.md)     | Distributed and Parallel Computing | Lakehouse layers, Spark execution, Delta Lake                       |
-| [Rental Prices](03-rental-prices/README.md)         | Distributed and Parallel Computing | A data pipeline job, a price model, dashboards                      |
-| [Port Streaming](04-port-streaming/README.md)       | Distributed and Parallel Computing | Auto Loader, watermarks, event-time windows                         |
-| [Threads and Locks](05-threads-and-locks/README.md) | Distributed and Parallel Computing | A thread pool, the dining philosophers, C++26 and Python            |
+| Workshop                                            | Course                             | Topic                                                                 |
+| --------------------------------------------------- | ---------------------------------- | --------------------------------------------------------------------- |
+| [Race Conditions](01-race-conditions/README.md)     | Web Interactions                   | Race conditions on a shared resource: locks, atomic updates, queues   |
+| [Sales Lakehouse](02-sales-lakehouse/README.md)     | Distributed and Parallel Computing | Lakehouse layers, Spark execution, Delta Lake                         |
+| [Rental Prices](03-rental-prices/README.md)         | Distributed and Parallel Computing | A data pipeline job, a price model, dashboards                        |
+| [Port Streaming](04-port-streaming/README.md)       | Distributed and Parallel Computing | Auto Loader, watermarks, event-time windows                           |
+| [Threads and Locks](05-threads-and-locks/README.md) | Distributed and Parallel Computing | A thread pool, the dining philosophers, C++26 and Python              |
+| [Port Congestion](06-port-congestion/README.md)     | Distributed and Parallel Computing | Real AIS data in batch: quality rules, H3 zones, port calls, Spark ML |
 
 ## Repository layout
 
@@ -28,6 +29,9 @@ README.
 ├── <a href="05-threads-and-locks/README.md">05-threads-and-locks/</a> C++ and Python
 │   ├── cpp/
 │   └── python/
+├── <a href="06-port-congestion/README.md">06-port-congestion/</a>   real data, local download and Databricks
+│   ├── ingest/
+│   └── lakehouse/
 └── .github/
     ├── workflows/      one CI workflow per workshop
     └── dependabot.yml

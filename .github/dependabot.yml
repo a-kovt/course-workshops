@@ -20,6 +20,14 @@ updates:
     directory: /05-threads-and-locks/python
     schedule:
       interval: weekly
+  - package-ecosystem: uv
+    directory: /06-port-congestion/ingest
+    schedule:
+      interval: weekly
+  - package-ecosystem: uv
+    directory: /06-port-congestion/lakehouse
+    schedule:
+      interval: weekly
   - package-ecosystem: npm
     directory: /01-race-conditions/frontend
     schedule:
