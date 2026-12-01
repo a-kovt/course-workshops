@@ -1,0 +1,51 @@
+[project]
+name = "port-congestion"
+version = "1.0.0"
+description = "Port congestion from real AIS data: batch lakehouse, H3 zones, port calls and a Spark ML model"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "numpy>=2.5.5",
+    "pyspark>=4.3.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+builtins = ["spark", "dbutils", "display"]
+
+[tool.ruff.format]
+line-ending = "lf"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "D",
+    "COM812",
+    "ISC001",
+    "CPY001",
+    "INP001",
+    "T201",
+    "S101",
+    "S608",
+    "FBT003",
+    "PLR2004",
+    "N812",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["common"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004"]

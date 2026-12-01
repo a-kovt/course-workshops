@@ -1,0 +1,5 @@
+{
+  "savannah": { "name": "Savannah", "bbox": [-81.20, 31.80, -80.55, 32.20] },
+  "oakland": { "name": "Oakland and San Francisco Bay", "bbox": [-122.75, 37.45, -122.15, 37.95] },
+  "seattle": { "name": "Seattle and Tacoma", "bbox": [-122.62, 47.18, -122.25, 47.72] }
+}

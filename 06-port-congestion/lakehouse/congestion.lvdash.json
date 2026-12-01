@@ -1,0 +1,568 @@
+{
+  "datasets": [
+    {
+      "name": "ds_daily",
+      "displayName": "Ships at anchor per day",
+      "queryLines": [
+        "SELECT d.port, CAST(d.year AS STRING) AS year, dayofmonth(d.date) AS day,\n",
+        "       d.average_at_anchor, d.peak_at_anchor, d.calls\n",
+        "FROM workspace.congestion.gold_port_daily d\n",
+        "WHERE d.date IS NOT NULL\n",
+        "ORDER BY day\n"
+      ]
+    },
+    {
+      "name": "ds_calls",
+      "displayName": "Port calls",
+      "queryLines": [
+        "SELECT port, CAST(year AS STRING) AS year, vessel_group, wait_hours,\n",
+        "       CAST(waited AS INT) AS waited\n",
+        "FROM workspace.congestion.fact_port_call\n"
+      ]
+    },
+    {
+      "name": "ds_model",
+      "displayName": "Wait model error",
+      "queryLines": [
+        "SELECT port, CAST(year AS STRING) AS year, calls,\n",
+        "       round(model_mae_hours, 1) AS model_mae_hours, round(baseline_mae_hours, 1) AS baseline_mae_hours\n",
+        "FROM workspace.congestion.gold_wait_model_metrics\n",
+        "ORDER BY port, year\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "congestion",
+      "displayName": "Congestion",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "header",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Port congestion, September 2021 and 2025\n",
+                "Large cargo ships and tankers in Savannah, Oakland and Seattle, from NOAA AIS positions.\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 9,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_port",
+            "queries": [
+              {
+                "name": "ds_daily_port",
+                "query": {
+                  "datasetName": "ds_daily",
+                  "fields": [
+                    {
+                      "name": "port",
+                      "expression": "`port`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "ds_calls_port",
+                "query": {
+                  "datasetName": "ds_calls",
+                  "fields": [
+                    {
+                      "name": "port",
+                      "expression": "`port`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "port",
+                    "displayName": "Port",
+                    "queryName": "ds_daily_port"
+                  },
+                  {
+                    "fieldName": "port",
+                    "displayName": "Port",
+                    "queryName": "ds_calls_port"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Port"
+              },
+              "selection": {
+                "defaultSelection": {
+                  "values": {
+                    "dataType": "STRING",
+                    "values": [
+                      {
+                        "value": "savannah"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_calls",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_calls",
+                  "fields": [
+                    {
+                      "name": "count(wait_hours)",
+                      "expression": "COUNT(`wait_hours`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count(wait_hours)",
+                  "displayName": "Port calls"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Port calls"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_waited",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_calls",
+                  "fields": [
+                    {
+                      "name": "avg(waited)",
+                      "expression": "AVG(`waited`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(waited)",
+                  "displayName": "Calls that waited",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Calls that waited"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_wait",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_calls",
+                  "fields": [
+                    {
+                      "name": "avg(wait_hours)",
+                      "expression": "AVG(`wait_hours`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(wait_hours)",
+                  "displayName": "Average wait, hours",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average wait, hours"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 2,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "at_anchor",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_daily",
+                  "fields": [
+                    {
+                      "name": "day",
+                      "expression": "`day`"
+                    },
+                    {
+                      "name": "average_at_anchor",
+                      "expression": "`average_at_anchor`"
+                    },
+                    {
+                      "name": "year",
+                      "expression": "`year`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "day",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "day"
+                },
+                "y": {
+                  "fieldName": "average_at_anchor",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "ships"
+                },
+                "color": {
+                  "fieldName": "year",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "year"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Ships at anchor, day of September"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 8,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "wait_by_group",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_calls",
+                  "fields": [
+                    {
+                      "name": "vessel_group",
+                      "expression": "`vessel_group`"
+                    },
+                    {
+                      "name": "avg(wait_hours)",
+                      "expression": "AVG(`wait_hours`)"
+                    },
+                    {
+                      "name": "year",
+                      "expression": "`year`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "vessel_group",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "group"
+                },
+                "y": {
+                  "fieldName": "avg(wait_hours)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "hours"
+                },
+                "color": {
+                  "fieldName": "year",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "year"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average wait by vessel group, hours"
+              },
+              "mark": {
+                "layout": "group"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 5,
+            "width": 4,
+            "height": 6
+          }
+        }
+      ]
+    },
+    {
+      "name": "model",
+      "displayName": "Model",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "model_header",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Wait model\n",
+                "Mean absolute error in hours on the last four days of each period.\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "mae",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_model",
+                  "fields": [
+                    {
+                      "name": "port",
+                      "expression": "`port`"
+                    },
+                    {
+                      "name": "model_mae_hours",
+                      "expression": "`model_mae_hours`"
+                    },
+                    {
+                      "name": "year",
+                      "expression": "`year`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "port",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "port"
+                },
+                "y": {
+                  "fieldName": "model_mae_hours",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "hours"
+                },
+                "color": {
+                  "fieldName": "year",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "year"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Model error by port, hours"
+              },
+              "mark": {
+                "layout": "group"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "model_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_model",
+                  "fields": [
+                    {
+                      "name": "port",
+                      "expression": "`port`"
+                    },
+                    {
+                      "name": "year",
+                      "expression": "`year`"
+                    },
+                    {
+                      "name": "calls",
+                      "expression": "`calls`"
+                    },
+                    {
+                      "name": "model_mae_hours",
+                      "expression": "`model_mae_hours`"
+                    },
+                    {
+                      "name": "baseline_mae_hours",
+                      "expression": "`baseline_mae_hours`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "port",
+                    "displayName": "Port"
+                  },
+                  {
+                    "fieldName": "year",
+                    "displayName": "Year"
+                  },
+                  {
+                    "fieldName": "calls",
+                    "displayName": "Calls"
+                  },
+                  {
+                    "fieldName": "model_mae_hours",
+                    "displayName": "Model MAE"
+                  },
+                  {
+                    "fieldName": "baseline_mae_hours",
+                    "displayName": "Baseline MAE"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Model against the baseline"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ]
+    }
+  ]
+}

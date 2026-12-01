@@ -1,0 +1,75 @@
+bundle:
+  name: port-congestion
+
+variables:
+  warehouse_id:
+    description: SQL warehouse that runs the dashboard queries
+    lookup:
+      warehouse: Serverless Starter Warehouse
+
+resources:
+  jobs:
+    port_congestion:
+      name: port-congestion
+      trigger:
+        pause_status: PAUSED
+        file_arrival:
+          url: /Volumes/workspace/congestion/raw/
+      tasks:
+        - task_key: verify
+          notebook_task:
+            notebook_path: ./00_verify.ipynb
+        - task_key: bronze
+          depends_on:
+            - task_key: verify
+          notebook_task:
+            notebook_path: ./01_bronze.ipynb
+        - task_key: silver
+          depends_on:
+            - task_key: bronze
+          notebook_task:
+            notebook_path: ./02_silver.ipynb
+            base_parameters:
+              run_id: "{{job.run_id}}"
+        - task_key: zones
+          depends_on:
+            - task_key: silver
+          notebook_task:
+            notebook_path: ./03_zones.ipynb
+        - task_key: port_calls
+          depends_on:
+            - task_key: zones
+          notebook_task:
+            notebook_path: ./04_port_calls.ipynb
+        - task_key: congestion
+          depends_on:
+            - task_key: port_calls
+          notebook_task:
+            notebook_path: ./05_congestion.ipynb
+        - task_key: wait_model
+          depends_on:
+            - task_key: congestion
+          notebook_task:
+            notebook_path: ./06_wait_model.ipynb
+
+  pipelines:
+    positions_pipeline:
+      name: port-positions-pipeline
+      catalog: workspace
+      schema: congestion_pipeline
+      serverless: true
+      root_path: .
+      libraries:
+        - glob:
+            include: ./pipeline/**
+
+  dashboards:
+    port_congestion:
+      display_name: Port congestion 2021 and 2025
+      file_path: ./congestion.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+
+targets:
+  dev:
+    mode: development
+    default: true

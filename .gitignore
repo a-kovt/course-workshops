@@ -20,3 +20,6 @@ dist/
 # MLflow runs written by local tests
 mlruns/
 mlflow.db
+
+# Downloaded AIS data
+06-port-congestion/data/
