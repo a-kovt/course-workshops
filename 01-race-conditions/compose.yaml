@@ -96,7 +96,7 @@ services:
     depends_on: [prometheus, jaeger]
 
   rabbitmq:
-    image: rabbitmq:4.4.1-management
+    image: rabbitmq:4.4.2-management
     profiles: [broker]
     volumes:
       - ./infra/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
